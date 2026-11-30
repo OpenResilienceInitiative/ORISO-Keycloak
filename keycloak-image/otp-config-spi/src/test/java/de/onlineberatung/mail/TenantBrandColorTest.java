@@ -1,18 +1,14 @@
 package de.onlineberatung.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.Test;
-import org.keycloak.models.UserModel;
 
 public class TenantBrandColorTest {
 
@@ -115,31 +111,5 @@ public class TenantBrandColorTest {
     assertThat(EmailColors.usablePrimary(null)).isNull();
     assertThat(EmailColors.usablePrimary("red")).isNull();
     assertThat(EmailColors.usablePrimary("#fff;background:url(x)")).isNull();
-  }
-
-  @Test
-  public void mailSenderPassesTheTraegerColourToTheTemplate() {
-    UserModel user = mock(UserModel.class);
-    when(user.getFirstAttribute("tenantId")).thenReturn("7");
-    HashMap<String, Object> attributes = new HashMap<>();
-
-    new DefaultMailSender(id -> "7".equals(id) ? Optional.of("#2e7d32") : Optional.empty())
-        .putBrandColor(attributes, user);
-
-    assertThat(attributes).containsEntry(DefaultMailSender.BRAND_COLOR_ATTRIBUTE, "#2e7d32");
-  }
-
-  @Test
-  public void mailSenderKeepsTheThemeDefaultWhenTheLookupBreaks() {
-    UserModel user = mock(UserModel.class);
-    when(user.getFirstAttribute("tenantId")).thenReturn("7");
-    HashMap<String, Object> attributes = new HashMap<>();
-
-    new DefaultMailSender(id -> { throw new IllegalStateException("boom"); })
-        .putBrandColor(attributes, user);
-    new DefaultMailSender(id -> Optional.of("#fff\" onload=\"x")).putBrandColor(attributes, user);
-    new DefaultMailSender(id -> Optional.empty()).putBrandColor(attributes, null);
-
-    assertThat(attributes).doesNotContainKey(DefaultMailSender.BRAND_COLOR_ATTRIBUTE);
   }
 }

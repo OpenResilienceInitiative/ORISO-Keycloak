@@ -96,24 +96,33 @@ icon; other clients may still draw an empty frame (Outlook desktop a box).
 | ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------- |
 | `ORISO_LOGO_URL` | `https://app.oriso-test.internal/service/tenant/public/branding/logo` | Optional. Platform logo for users without a Träger. Unset = name only. |
 
-## Mail brand colour (OTP mail)
+## Mail brand colour
 
-The bar above the OTP mail's headline takes the brand colour
-(ORISO-UserService#1809). A template cannot call HTTP, so the SPI's
-`DefaultMailSender` resolves it before rendering and passes it as
-`orisoBrandColor`:
+Every mail of the `oriso` theme — the OTP mail and Keycloak's own flows such as
+password reset — takes the brand colour for the bar above the headline and the
+button fill (ORISO-UserService#1809). A template cannot call HTTP, so the SPI's
+`OrisoEmailTemplateProvider` (a `FreeMarkerEmailTemplateProvider` subclass,
+provider id `oriso`) adds to every template model:
 
-1. `theming.primaryColor` of the recipient's Träger
-   (TenantService `GET /tenant/public/id/<tenantId>`, positive `tenantId` only);
-2. otherwise `theming.primaryColor` of `GET /tenant/public/platform`;
-3. otherwise the theme default `orisoAccentColor`.
+- `orisoBrandColor`: `theming.primaryColor` of the recipient's Träger
+  (TenantService `GET /tenant/public/id/<tenantId>`, positive `tenantId` only),
+  else of `GET /tenant/public/platform`;
+- `orisoBrandLabelColor`: the button label on it, white on a dark colour, a
+  dark tone of the same hue on a light one (UserService `EmailColors.onPrimary`).
+
+Without a usable colour both stay unset and the theme default applies: neutral
+black `#000000` with a white label (ADR-026, TenantService#328 decision 1).
 
 A colour counts only if UserService's `EmailColors.usablePrimary` rule accepts
 it (hex, not near-grey; `Hct` is a verbatim copy). Lookups time out after 2 s,
-are cached for a minute, and never stop the mail. TenantService is reached at
-the optional `TENANT_SERVICE_API_URL` (cluster-internal, same variable as the
-other services), else through `${ORISO_APP_BASE_URL}/service`. The
-password-reset mail is rendered by Keycloak's own flow and keeps the default.
+are cached for a minute, and never stop a mail. TenantService is reached at
+`TENANT_SERVICE_API_URL` (cluster-internal, set by Helm) when present, else
+through `${ORISO_APP_BASE_URL}/service`.
+
+The provider needs no configuration: its factory has `order() = 100`, and with
+no configured default Keycloak picks the highest positive order (the startup
+debug log says `Set default provider for emailTemplate to oriso`).
+`--spi-email-template--provider=freemarker` switches back to the built-in one.
 
 Local run:
 

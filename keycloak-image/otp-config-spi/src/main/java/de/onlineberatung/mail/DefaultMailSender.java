@@ -4,7 +4,6 @@ import de.onlineberatung.credential.CredentialContext;
 import de.onlineberatung.otp.Otp;
 import de.onlineberatung.otp.OtpMailSender;
 import org.keycloak.email.EmailTemplateProvider;
-import org.keycloak.email.freemarker.FreeMarkerEmailTemplateProvider;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.utils.UserModelDelegate;
 
@@ -21,9 +20,6 @@ public class DefaultMailSender implements OtpMailSender {
   private static final String EMAIL_SUBJECT = "emailSubject";
   private static final String OTP_ATTRIBUTE = "otp";
   private static final String TTL_ATTRIBUTE = "ttl";
-  /** The Träger's (or platform's) colour; absent means the theme default. */
-  static final String BRAND_COLOR_ATTRIBUTE = "orisoBrandColor";
-  private static final String TENANT_ID_ATTRIBUTE = "tenantId";
 
   private final Function<String, Optional<String>> brandColor;
 
@@ -40,7 +36,6 @@ public class DefaultMailSender implements OtpMailSender {
     try {
       var mailRecipient = createMailRecipient(otp, context);
       var mailAttributes = createMailAttributes(otp);
-      putBrandColor(mailAttributes, context.getUser());
       var mailTemplateProvider = createMailTemplateProvider(context, mailRecipient);
 
       mailTemplateProvider.send(EMAIL_SUBJECT, emptyList(), OTP_MAIL_TEMPLATE, mailAttributes);
@@ -68,21 +63,10 @@ public class DefaultMailSender implements OtpMailSender {
     return attributes;
   }
 
-  // Branding is decoration: whatever goes wrong here, the code mail still goes out.
-  void putBrandColor(HashMap<String, Object> attributes, UserModel user) {
-    try {
-      String tenantId = user == null ? null : user.getFirstAttribute(TENANT_ID_ATTRIBUTE);
-      brandColor.apply(tenantId)
-          .map(EmailColors::usablePrimary)
-          .ifPresent(color -> attributes.put(BRAND_COLOR_ATTRIBUTE, color));
-    } catch (RuntimeException e) {
-      // Keep the theme default.
-    }
-  }
-
-  private EmailTemplateProvider createMailTemplateProvider(CredentialContext context,
+  // The same provider Keycloak's own flows get, so the code mail carries the Träger colour too.
+  EmailTemplateProvider createMailTemplateProvider(CredentialContext context,
       UserModel mailRecipient) {
-    var emailTemplateProvider = new FreeMarkerEmailTemplateProvider(context.getSession());
+    var emailTemplateProvider = new OrisoEmailTemplateProvider(context.getSession(), brandColor);
     emailTemplateProvider.setRealm(context.getRealm());
     emailTemplateProvider.setUser(mailRecipient);
     return emailTemplateProvider;

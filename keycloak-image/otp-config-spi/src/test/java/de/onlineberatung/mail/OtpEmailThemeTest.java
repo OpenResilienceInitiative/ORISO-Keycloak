@@ -186,8 +186,9 @@ public class OtpEmailThemeTest {
 
   // --- Brand colour ------------------------------------------------------------
   //
-  // DefaultMailSender puts the Träger's (else the platform's) usable primary colour into the
-  // model as `orisoBrandColor`; without it the bar keeps the theme default (ORISO-UserService#1809).
+  // OrisoEmailTemplateProvider puts the Träger's (else the platform's) usable primary colour into
+  // every mail's model as `orisoBrandColor`, and the button label colour as `orisoBrandLabelColor`;
+  // without them the theme default applies (ORISO-UserService#1809).
 
   @Test
   public void drawsTheBarAboveTheHeadlineInTheTraegersColour() throws Exception {
@@ -202,10 +203,49 @@ public class OtpEmailThemeTest {
   }
 
   @Test
-  public void keepsTheThemeColourWhenNoBrandColourWasResolved() throws Exception {
+  public void fallsBackToNeutralBlackWhenNoBrandColourWasResolved() throws Exception {
+    // ADR-026 / TenantService#328 decision 1: no usable Träger or platform colour means black.
     String html = renderHtml("de", "123456", 15);
 
-    assertThat(html).contains("bgcolor=\"#cc1e1c\"").contains("background-color:#cc1e1c;");
+    assertThat(html)
+        .contains("bgcolor=\"#000000\"")
+        .contains("background-color:#000000;")
+        .doesNotContain("#cc1e1c")
+        .doesNotContain("#a5000a");
+  }
+
+  @Test
+  public void fillsThePasswordResetButtonWithTheBrandColourAndItsLabelColour() throws Exception {
+    Map<String, Object> model = resetModel();
+    model.put("orisoBrandColor", "#f9a825");
+    model.put("orisoBrandLabelColor", "#271900");
+    String html = render("html", "password-reset.ftl", "de", model, true);
+
+    assertThat(html)
+        .contains("bgcolor=\"#f9a825\" style=\"background-color:#f9a825;border-radius:999px;\"")
+        .contains("color:#271900;text-decoration:none;")
+        .contains("bgcolor=\"#f9a825\" style=\"height:4px;")
+        .doesNotContain("#000000")
+        .doesNotContain("color:#ffffff;text-decoration:none;");
+  }
+
+  @Test
+  public void drawsThePasswordResetButtonBlackWithAWhiteLabelWithoutABrandColour() throws Exception {
+    String html = render("html", "password-reset.ftl", "de", resetModel(), true);
+
+    assertThat(html)
+        .contains("bgcolor=\"#000000\" style=\"background-color:#000000;border-radius:999px;\"")
+        .contains("color:#ffffff;text-decoration:none;")
+        .doesNotContain("#a5000a")
+        .doesNotContain("#cc1e1c");
+  }
+
+  private static Map<String, Object> resetModel() {
+    Map<String, Object> model = new HashMap<>();
+    model.put("link", APP_ORIGIN + "/reset?key=abc");
+    model.put("linkExpiration", 5);
+    model.put("linkExpirationFormatter", (TemplateMethodModelEx) args -> "5 Minuten");
+    return model;
   }
 
   @Test
