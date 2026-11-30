@@ -184,6 +184,30 @@ public class OtpEmailThemeTest {
     }
   }
 
+  // --- Brand colour ------------------------------------------------------------
+  //
+  // DefaultMailSender puts the Träger's (else the platform's) usable primary colour into the
+  // model as `orisoBrandColor`; without it the bar keeps the theme default (ORISO-UserService#1809).
+
+  @Test
+  public void drawsTheBarAboveTheHeadlineInTheTraegersColour() throws Exception {
+    Map<String, Object> model = otpModel("123456", 15);
+    model.put("orisoBrandColor", "#2e7d32");
+    String html = render("html", "otp-email.ftl", "de", model, true);
+
+    assertThat(html)
+        .contains("bgcolor=\"#2e7d32\"")
+        .contains("background-color:#2e7d32;")
+        .doesNotContain("#cc1e1c");
+  }
+
+  @Test
+  public void keepsTheThemeColourWhenNoBrandColourWasResolved() throws Exception {
+    String html = renderHtml("de", "123456", 15);
+
+    assertThat(html).contains("bgcolor=\"#cc1e1c\"").contains("background-color:#cc1e1c;");
+  }
+
   @Test
   public void rendersTheOtpInTheOrisoEmailDesignWithoutClientSideScript() throws Exception {
     String html = renderHtml("de", "123456", 15);

@@ -96,6 +96,25 @@ icon; other clients may still draw an empty frame (Outlook desktop a box).
 | ---------------- | ---------------------------------------------------------------- | ----------------------------------------------------- |
 | `ORISO_LOGO_URL` | `https://app.oriso-test.internal/service/tenant/public/branding/logo` | Optional. Platform logo for users without a Träger. Unset = name only. |
 
+## Mail brand colour (OTP mail)
+
+The bar above the OTP mail's headline takes the brand colour
+(ORISO-UserService#1809). A template cannot call HTTP, so the SPI's
+`DefaultMailSender` resolves it before rendering and passes it as
+`orisoBrandColor`:
+
+1. `theming.primaryColor` of the recipient's Träger
+   (TenantService `GET /tenant/public/id/<tenantId>`, positive `tenantId` only);
+2. otherwise `theming.primaryColor` of `GET /tenant/public/platform`;
+3. otherwise the theme default `orisoAccentColor`.
+
+A colour counts only if UserService's `EmailColors.usablePrimary` rule accepts
+it (hex, not near-grey; `Hct` is a verbatim copy). Lookups time out after 2 s,
+are cached for a minute, and never stop the mail. TenantService is reached at
+the optional `TENANT_SERVICE_API_URL` (cluster-internal, same variable as the
+other services), else through `${ORISO_APP_BASE_URL}/service`. The
+password-reset mail is rendered by Keycloak's own flow and keeps the default.
+
 Local run:
 
 ```sh
