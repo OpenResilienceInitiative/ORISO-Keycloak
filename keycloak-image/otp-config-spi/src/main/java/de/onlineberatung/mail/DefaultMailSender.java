@@ -4,11 +4,12 @@ import de.onlineberatung.credential.CredentialContext;
 import de.onlineberatung.otp.Otp;
 import de.onlineberatung.otp.OtpMailSender;
 import org.keycloak.email.EmailTemplateProvider;
-import org.keycloak.email.freemarker.FreeMarkerEmailTemplateProvider;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.utils.UserModelDelegate;
 
 import java.util.HashMap;
+import java.util.Optional;
+import java.util.function.Function;
 
 import static java.util.Collections.emptyList;
 
@@ -19,6 +20,16 @@ public class DefaultMailSender implements OtpMailSender {
   private static final String EMAIL_SUBJECT = "emailSubject";
   private static final String OTP_ATTRIBUTE = "otp";
   private static final String TTL_ATTRIBUTE = "ttl";
+
+  private final Function<String, Optional<String>> brandColor;
+
+  public DefaultMailSender() {
+    this(tenantId -> TenantBrandColor.fromEnvironment().resolve(tenantId));
+  }
+
+  DefaultMailSender(Function<String, Optional<String>> brandColor) {
+    this.brandColor = brandColor;
+  }
 
   @Override
   public void sendOtpCode(Otp otp, CredentialContext context) throws MailSendingException {
@@ -52,9 +63,10 @@ public class DefaultMailSender implements OtpMailSender {
     return attributes;
   }
 
-  private EmailTemplateProvider createMailTemplateProvider(CredentialContext context,
+  // The same provider Keycloak's own flows get, so the code mail carries the Träger colour too.
+  EmailTemplateProvider createMailTemplateProvider(CredentialContext context,
       UserModel mailRecipient) {
-    var emailTemplateProvider = new FreeMarkerEmailTemplateProvider(context.getSession());
+    var emailTemplateProvider = new OrisoEmailTemplateProvider(context.getSession(), brandColor);
     emailTemplateProvider.setRealm(context.getRealm());
     emailTemplateProvider.setUser(mailRecipient);
     return emailTemplateProvider;
