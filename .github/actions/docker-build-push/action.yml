@@ -63,6 +63,8 @@ runs:
         ignore-unfixed: true
         vuln-type: os,library
         severity: CRITICAL,HIGH
+        # Accepted exceptions, each pinned to one CVE ID and one package version (see the file).
+        trivyignores: .trivyignore.yaml
 
     - name: Login to GitHub Container Registry
       if: inputs.push_to_ghcr == 'true'
