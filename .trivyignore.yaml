@@ -1,0 +1,35 @@
+# Trivy exceptions for the ORISO Keycloak image. Each entry names one CVE ID and is pinned to the
+# exact package and version (purl) it was accepted for, so the same ID in any other package or a
+# different sqlite-libs build still fails the scan. No wildcards, no severity or path exceptions.
+#
+# Why these three are accepted (measured on quay.io/keycloak/keycloak:26.8.2-3, 2026-12-01):
+# - sqlite-libs 3.34.1-11.el9_8 comes from the upstream Keycloak base image. The fixed build
+#   3.34.1-12.el9_9 is only in Red Hat's entitled repositories; UBI 9 and AlmaLinux 9 still ship -11,
+#   and 26.8.2-3 is the newest Keycloak image, so the image build cannot upgrade it.
+# - In the image, sqlite-libs is required only by nss-softokn (the NSS certificate database).
+#   Keycloak stores its data in Postgres over JDBC, and the image has no sqlite3 CLI.
+# - None of the three vulnerable paths (FTS5 queries, session changesets, the CLI `.recover`
+#   command) is reachable from Keycloak's inputs.
+#
+# Remove this file when the Keycloak base ships sqlite-libs >= 3.34.1-12.el9_9.
+vulnerabilities:
+  - id: CVE-2026-119373
+    purls:
+      - pkg:rpm/redhat/sqlite-libs@3.34.1-11.el9_8
+    statement: >-
+      sqlite-libs heap overflow in FTS5 (DoS). Only nss-softokn links sqlite-libs; Keycloak uses
+      Postgres and runs no FTS5 queries. Remove when the Keycloak base ships
+      sqlite-libs >= 3.34.1-12.el9_9.
+  - id: CVE-2026-119379
+    purls:
+      - pkg:rpm/redhat/sqlite-libs@3.34.1-11.el9_8
+    statement: >-
+      sqlite-libs code execution via crafted session changesets. Only nss-softokn links
+      sqlite-libs; Keycloak uses Postgres and applies no SQLite changesets. Remove when the
+      Keycloak base ships sqlite-libs >= 3.34.1-12.el9_9.
+  - id: CVE-2026-119586
+    purls:
+      - pkg:rpm/redhat/sqlite-libs@3.34.1-11.el9_8
+    statement: >-
+      Command execution via the sqlite3 CLI `.recover` command. The image has no sqlite3 CLI;
+      Keycloak uses Postgres. Remove when the Keycloak base ships sqlite-libs >= 3.34.1-12.el9_9.
