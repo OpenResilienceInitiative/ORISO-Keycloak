@@ -47,7 +47,7 @@ public class MailOtpVerifierTest {
     when(otpService.maxFailedValidations()).thenReturn(MAX_FAILED);
     credentialService = mock(MailOtpCredentialService.class);
     // The row lock needs a database; here the passed-in model is the current row.
-    org.mockito.Mockito.when(credentialService.lockForVerification(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+    org.mockito.Mockito.when(credentialService.lockForVerification(org.mockito.ArgumentMatchers.any()))
         .thenAnswer(call -> call.getArgument(0));
     credentialContext =
         new CredentialContext(
