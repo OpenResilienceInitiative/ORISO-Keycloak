@@ -1,0 +1,50 @@
+name: Email theme sync
+
+# ORISO-Frontend owns the Keycloak e-mail theme (src/emails/dist/keycloak/email).
+# This job fails when the copy baked into the image has drifted from it.
+# ORISO-Frontend#1606 shipped new OTP copy that never reached Keycloak.
+# Both repositories integrate on `dev`, so `dev` is compared with `dev`.
+
+on:
+  pull_request:
+    branches: [dev]
+  push:
+    branches: [dev]
+  schedule:
+    # Catches Frontend changes on days without a Keycloak PR.
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      frontend_ref:
+        description: ORISO-Frontend ref to compare against
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: email-theme-sync-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          # Scheduled runs start on the default branch (main); check dev instead.
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+
+      - name: Checkout ORISO-Frontend
+        uses: actions/checkout@v6
+        with:
+          repository: OpenResilienceInitiative/ORISO-Frontend
+          ref: ${{ inputs.frontend_ref || 'dev' }}
+          path: _frontend
+          sparse-checkout: src/emails/dist/keycloak
+          persist-credentials: false
+
+      - name: Compare email theme
+        run: scripts/sync-email-theme.sh --check _frontend
