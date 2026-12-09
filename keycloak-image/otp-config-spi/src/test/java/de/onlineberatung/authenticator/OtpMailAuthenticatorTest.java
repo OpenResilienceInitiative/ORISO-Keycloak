@@ -62,6 +62,9 @@ public class OtpMailAuthenticatorTest {
     user = mock(UserModel.class);
     when(authFlow.getUser()).thenReturn(user);
     credentialService = mock(MailOtpCredentialService.class);
+    // The row lock needs a database; here the passed-in model is the current row.
+    org.mockito.Mockito.when(credentialService.lockForVerification(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+        .thenAnswer(call -> call.getArgument(0));
     credentialContext = new CredentialContext(session, realm, user);
     authenticator = new OtpMailAuthenticator(otpService, credentialService, mailSender);
   }

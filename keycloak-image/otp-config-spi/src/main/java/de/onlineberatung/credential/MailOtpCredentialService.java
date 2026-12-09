@@ -4,9 +4,13 @@ import static java.util.Objects.nonNull;
 
 import de.onlineberatung.otp.Otp;
 import de.onlineberatung.otp.OtpFailureLockout;
+import jakarta.persistence.LockModeType;
 import java.time.Clock;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.keycloak.connections.jpa.JpaConnectionProvider;
+import org.keycloak.credential.CredentialModel;
+import org.keycloak.models.jpa.entities.CredentialEntity;
 
 public class MailOtpCredentialService {
 
@@ -76,6 +80,36 @@ public class MailOtpCredentialService {
     credentialModel.clearLockout();
     credentialModel.updateInternalModel();
     credentialProvider.updateCredential(context.getUser(), credentialModel);
+  }
+
+  /**
+   * Re-reads the credential under a row lock held until the request's transaction ends
+   * (ORISO-Keycloak#32).
+   *
+   * <p>Check-then-write on the stored code is only safe if no other request can read the same
+   * state in between: otherwise one code is redeemed several times and parallel wrong guesses all
+   * see the same attempt count. A parallel verification of the same credential now waits here and
+   * then sees this one's write. The refresh is the locking read itself, so it returns the current
+   * row (and its version), not an older MariaDB REPEATABLE READ snapshot.
+   *
+   * @return the current credential, or null when it no longer exists
+   */
+  public MailOtpCredentialModel lockForVerification(MailOtpCredentialModel credentialModel,
+      CredentialContext context) {
+    var em = context.getSession().getProvider(JpaConnectionProvider.class).getEntityManager();
+    var entity = em.find(CredentialEntity.class, credentialModel.getId());
+    if (entity == null) {
+      return null;
+    }
+    em.refresh(entity, LockModeType.PESSIMISTIC_WRITE);
+    var current = new CredentialModel();
+    current.setId(entity.getId());
+    current.setType(entity.getType());
+    current.setUserLabel(entity.getUserLabel());
+    current.setCreatedDate(entity.getCreatedDate());
+    current.setSecretData(entity.getSecretData());
+    current.setCredentialData(entity.getCredentialData());
+    return MailOtpCredentialModel.createFromCredentialModel(current);
   }
 
   public MailOtpCredentialModel getCredential(CredentialContext context) {
