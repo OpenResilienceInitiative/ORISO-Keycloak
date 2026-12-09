@@ -6,6 +6,10 @@
 # as a diff. Keycloak gets its own flavour because it resolves copy through a
 # message bundle and supplies its own model variables; see ADR-020.
 #
+# ORISO-Frontend is the single source. This image is the only place the
+# theme ships from; scripts/check-email-theme-sync.sh fails CI when the copy
+# here drifts from the Frontend kit.
+#
 #   scripts/sync-email-theme.sh [path-to-ORISO-Frontend]
 set -euo pipefail
 
@@ -18,9 +22,9 @@ if [[ ! -d "$src" ]]; then
 fi
 
 target="$(cd "$(dirname "$0")/.." && pwd)/keycloak-image/themes/oriso/email"
+# Replace, not merge: a file the Frontend dropped must not linger here.
+rm -rf "$target"
 mkdir -p "$target"
 cp -R "$src/." "$target/"
 
 echo "synced $(find "$target" -type f | wc -l | tr -d ' ') files into keycloak-image/themes/oriso/email"
-echo "the same theme also lives in ORISO-Helm — run its copy of this script too,"
-echo "or one of them silently wins at deploy time."

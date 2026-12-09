@@ -99,8 +99,10 @@ public class OtpEmailThemeTest {
       assertThat(logoImage(html))
           .as(template)
           .contains("src=\"" + TENANT_LOGO + "\"")
-          .contains("width=\"36\"")
-          .contains("height=\"36\"")
+          // ORISO-Frontend 21f79866a: fixed height, width follows the logo's proportions.
+          .contains("height=\"48\"")
+          .contains("width:auto")
+          .doesNotContain("width=\"")
           .contains("border:0");
     }
   }
@@ -256,7 +258,11 @@ public class OtpEmailThemeTest {
         .contains("<html lang=\"de\">")
         .contains("Ihr Einmalcode")
         .contains("123456")
-        .contains("Geben Sie diesen Code im Anmeldefenster ein.")
+        // FE#1606: neutral wording, no assumption that the reader is signing in.
+        .contains("Geben Sie diesen Code in " + PRODUCT_NAME + " ein.")
+        .contains("Wenn Sie diesen Code nicht angefordert haben, können Sie diese E-Mail ignorieren.")
+        .doesNotContain("Anmeldefenster")
+        .doesNotContain("ändern Sie bitte Ihr Passwort")
         .doesNotContain("data:image")
         .doesNotContain("<script")
         .doesNotContain("onclick=");
@@ -343,7 +349,10 @@ public class OtpEmailThemeTest {
         .contains("<html lang=\"en\">")
         .contains("Your one-time code")
         .contains("654321")
-        .contains("Enter this code in the sign-in window.")
+        .contains("Enter this code in " + PRODUCT_NAME + ".")
+        .contains("If you did not request this code, you can ignore this email.")
+        .doesNotContain("sign-in window")
+        .doesNotContain("please change your password")
         .doesNotContain("Ihr Einmalcode");
   }
 
