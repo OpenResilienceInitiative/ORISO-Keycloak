@@ -27,7 +27,7 @@ theme files, and image build workflow live here.
 The e-mail theme in `keycloak-image/themes/oriso/email` is generated in
 ORISO-Frontend (`src/emails/dist/keycloak/email`), which is its single source.
 Update it with `scripts/sync-email-theme.sh <path-to-ORISO-Frontend>`, never by
-hand. The `Email theme sync` workflow fails when the two copies differ.
+hand. The `Email theme sync` workflow runs it with `--check` and fails when the two copies differ.
 
 ## 🔑 Current Configuration
 
