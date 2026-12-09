@@ -65,6 +65,8 @@ class MailOtpLoginFixture {
 
     var provider = mock(MailOtpCredentialProvider.class);
     when(provider.getDefaultCredential(any(), any(), any())).thenAnswer(invocation -> read());
+    // The locking read returns the current row; here that is what the last write stored.
+    when(provider.readForUpdate(any())).thenAnswer(invocation -> read());
     doAnswer(invocation -> {
       write(invocation.getArgument(1));
       return null;

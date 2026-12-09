@@ -51,6 +51,12 @@ public class MailOtpVerifier {
     if (isNull(credentialModel)) {
       return new Verdict(ValidationResult.NOT_PRESENT, 0);
     }
+    // Decide on the locked, current row: the model passed in was read before the lock and may
+    // already be spent by a parallel request (#32).
+    credentialModel = credentialService.lockForVerification(credentialModel);
+    if (isNull(credentialModel)) {
+      return new Verdict(ValidationResult.NOT_PRESENT, 0);
+    }
 
     // Checked before the code: a lockout that could still be probed for a correct code would
     // be a hint generator, and every probe would have to be counted somewhere.
