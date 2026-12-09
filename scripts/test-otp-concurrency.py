@@ -24,6 +24,7 @@ import uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True  # importing the sibling probe must not leave __pycache__ in scripts/
 _spec = importlib.util.spec_from_file_location("otp_probe", HERE / "test-otp-brute-force.py")
 probe = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(probe)
@@ -54,8 +55,28 @@ def run(args, smtp_port):
     if args.provider_jar:
         command += ["-v", str(args.provider_jar.resolve()) +
                     ":/opt/keycloak/providers/keycloak-otp-config-spi-1.0-SNAPSHOT-keycloak.jar:ro"]
-    command += [args.image, "start-dev", "--db=dev-file", "--http-relative-path=/auth"]
+    db_args = ["--db=dev-file"]
+    if args.mariadb:
+        # Production runs MariaDB; its REPEATABLE READ snapshots behave differently from H2.
+        db_args = ["--db=mariadb", "--db-url-host=" + name + "-db", "--db-username=keycloak",
+                   "--db-password=" + probe.ADMIN_PASSWORD]
+        command += ["--network", name]
+    command += [args.image, "start-dev", *db_args, "--http-relative-path=/auth"]
     try:
+        if args.mariadb:
+            probe.docker("network", "create", name)
+            probe.docker("run", "-d", "--name", name + "-db", "--network", name,
+                         "-e", "MARIADB_RANDOM_ROOT_PASSWORD=1", "-e", "MARIADB_DATABASE=keycloak",
+                         "-e", "MARIADB_USER=keycloak", "-e", "MARIADB_PASSWORD=" + probe.ADMIN_PASSWORD,
+                         args.mariadb)
+            for _ in range(120):
+                if probe.subprocess.run(["docker", "exec", name + "-db", "healthcheck.sh", "--connect"],
+                                        capture_output=True).returncode == 0:
+                    break
+                time.sleep(1)
+            else:
+                raise AssertionError("MariaDB did not become ready within 120 seconds")
+            step("mariadb up")
         probe.docker(*command)
         base = "http://127.0.0.1:" + probe.docker("port", name, "8080/tcp").split(":")[-1] + "/auth"
 
@@ -169,8 +190,9 @@ def run(args, smtp_port):
     finally:
         print(json.dumps({"image": args.image, "providerOverlay": bool(args.provider_jar),
                           "results": RESULTS}, indent=2), flush=True)
-        probe.subprocess.run(["docker", "rm", "-f", name], stdout=probe.subprocess.DEVNULL,
-                             stderr=probe.subprocess.DEVNULL)
+        for cleanup in (["rm", "-f", name, name + "-db"], ["network", "rm", name]):
+            probe.subprocess.run(["docker", *cleanup], stdout=probe.subprocess.DEVNULL,
+                                 stderr=probe.subprocess.DEVNULL)
 
 
 if __name__ == "__main__":
@@ -178,6 +200,8 @@ if __name__ == "__main__":
     parser.add_argument("--image", required=True)
     parser.add_argument("--provider-jar", type=Path)
     parser.add_argument("--platform", default="linux/amd64")
+    parser.add_argument("--mariadb", metavar="IMAGE",
+                        help="run Keycloak on this MariaDB image (e.g. mariadb:11.0.6) instead of H2")
     args = parser.parse_args()
     with socketserver.ThreadingTCPServer(("127.0.0.1", 0), probe.SmtpSink) as smtp:
         threading.Thread(target=smtp.serve_forever, daemon=True).start()
