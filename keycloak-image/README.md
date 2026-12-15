@@ -1,6 +1,6 @@
 # ORISO Keycloak image (stock + otp-config SPI)
 
-Custom Keycloak image: stock `quay.io/keycloak/keycloak:26.8.2-3` (pinned by
+Custom Keycloak image: stock `quay.io/keycloak/keycloak:26.8.2-5` (pinned by
 digest) plus the
 onlineBeratung **otp-config SPI**, which provides
 
