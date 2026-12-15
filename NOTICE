@@ -1,0 +1,12 @@
+ORISO Keycloak
+
+Original ORISO contributions are licensed under the GNU Affero General Public
+License, version 3 (see LICENSE), except where another license is stated.
+
+Upstream Keycloak and other third-party components retain their respective
+licenses and copyright notices; this notice does not relicense them.
+
+keycloak-image/otp-config-spi/src/main/java/de/onlineberatung/mail/Hct.java
+contains a Java port of parts of @material/material-color-utilities 0.4.0.
+Copyright 2021 Google LLC. Licensed under the Apache License, Version 2.0
+(see LICENSES/Apache-2.0.txt). The port's provenance is recorded in that file.
