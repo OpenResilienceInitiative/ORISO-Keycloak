@@ -79,6 +79,9 @@ public class OtpMailFormAuthenticatorTest {
     // one and start a lockout. The real service tolerates three.
     when(otpService.maxFailedValidations()).thenReturn(3);
     credentialService = mock(MailOtpCredentialService.class);
+    // The row lock needs a database; here the passed-in model is the current row.
+    org.mockito.Mockito.when(credentialService.lockForVerification(org.mockito.ArgumentMatchers.any()))
+        .thenAnswer(call -> call.getArgument(0));
 
     activeCredential =
         MailOtpCredentialModel.createOtpModel(

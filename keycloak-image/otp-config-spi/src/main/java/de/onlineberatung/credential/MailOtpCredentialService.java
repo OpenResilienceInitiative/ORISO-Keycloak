@@ -78,6 +78,16 @@ public class MailOtpCredentialService {
     credentialProvider.updateCredential(context.getUser(), credentialModel);
   }
 
+  /**
+   * The current stored credential, locked until the request's transaction ends (#32): a parallel
+   * verification of the same credential waits and then sees this one's write.
+   *
+   * @return the current credential, or null when it no longer exists
+   */
+  public MailOtpCredentialModel lockForVerification(MailOtpCredentialModel credentialModel) {
+    return credentialProvider.readForUpdate(credentialModel.getId());
+  }
+
   public MailOtpCredentialModel getCredential(CredentialContext context) {
     return credentialProvider.getDefaultCredential(context.getSession(), context.getRealm(),
         context.getUser());
