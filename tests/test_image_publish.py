@@ -2,12 +2,23 @@
 from pathlib import Path
 import re
 import unittest
+import xml.etree.ElementTree as ET
 
 GITHUB = Path(__file__).resolve().parents[1] / ".github"
 SHARED_BUILD = "uses: ./.github/actions/docker-build-push"
 
 
 class ImagePublish(unittest.TestCase):
+    def test_provider_versions_match_the_pinned_runtime(self):
+        root = GITHUB.parent
+        dockerfile = (root / "keycloak-image" / "Dockerfile").read_text()
+        version = re.search(r"ARG KEYCLOAK_IMAGE=quay.io/keycloak/keycloak:(\d+\.\d+\.\d+)-\d+@sha256:[a-f0-9]{64}", dockerfile).group(1)
+        for module in ("otp-config-spi", "smtp-control-spi", "account-lifecycle-spi"):
+            with self.subTest(module=module):
+                pom = ET.parse(root / "keycloak-image" / module / "pom.xml")
+                self.assertEqual(version, pom.findtext("{*}properties/{*}keycloak.version"))
+        self.assertNotIn("com.google.guava.guava-33.6.0-jre.jar", dockerfile)
+
     def test_workflows_share_the_gate_and_keep_the_keycloak_context(self):
         for workflow, push in (("ci-main", "true"),
                                ("ci-pull-request", "false"),
@@ -44,4 +55,4 @@ class ImagePublish(unittest.TestCase):
         self.assertIn("severity: CRITICAL,HIGH", scan)
         self.assertNotRegex(scan, r"(?m)^\s*(if|continue-on-error):")
         self.assertNotRegex(publish, r"always\(\)|continue-on-error:")
-        self.assertIn("type=raw,value=26.8.2-otp,", source)
+        self.assertIn("type=raw,value=26.8.4-otp,", source)
